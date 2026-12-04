@@ -2,6 +2,7 @@
 *cache.json
 logs/*
 output.png
+config.py
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

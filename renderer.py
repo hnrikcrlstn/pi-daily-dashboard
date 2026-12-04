@@ -173,7 +173,7 @@ def build_transit_slots(south, north):
                 scheduled_time=dep.get("new_arrival_time", "?"),
                 end_station=(dep.get("end_station") or {}).get("short_name", ""),
                 short_train=dep.get("short_train", False),
-                delay_correction_y= DEPARTURE_DELAY_CORRECTION_Y if status == "delayed" else 0
+                delay_correction_y=DEPARTURE_DELAY_CORRECTION_Y if status == "delayed" else 0
             )
         )
     return slots
@@ -233,7 +233,7 @@ def draw_transit_section(draw, departures, fetch_time):
         draw.text((slot.box.x + TRANSIT_CELL_WIDTH / 2, slot.box.y + pad +  70 + 0.25 * slot.delay_correction_y), slot.scheduled_time, font=font_departure_time, fill=slot.text_color, anchor="mt")
         draw.text((slot.box.x + TRANSIT_CELL_WIDTH / 2, slot.box.y + pad +  110 + 0.5 * slot.delay_correction_y), slot.end_station[:config.TRAIN_STATION_MAX_CHARACTERS], font=font_small, fill=slot.text_color, anchor="mt")
         if slot.short_train:
-            draw.text((slot.box.x + TRANSIT_CELL_WIDTH / 2, slot.box.y + pad + 130), "Kort tåg", font=font_extrasmall, fill=BG, anchor="mt")
+            draw.text((slot.box.x + TRANSIT_CELL_WIDTH / 2, slot.box.y + pad + 130), "Kort tåg", font=font_extrasmall, fill=slot.text_color, anchor="mt")
     if datetime.now() - fetch_time > timedelta(minutes=2):
         draw.text(
             (config.MONITOR_RESOLUTION_WIDTH / 2, config.MONITOR_RESOLUTION_HEIGHT - config.MONITOR_PADDING_Y),
