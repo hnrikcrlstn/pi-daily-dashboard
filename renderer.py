@@ -43,14 +43,14 @@ class DepartureSlot:
 
 @lru_cache(maxsize=None)
 def load_icon(icon):
-    path = os.path.join(ICON_DIR, f"{icon}.png")
+    path = os.path.join(config.ICON_DIR, f"{icon}.png")
     icon = Image.open(path).convert("RGBA")
-    if icon.size != (ICON_SIZE, ICON_SIZE):
-        icon = icon.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+    if icon.size != (config.ICON_SIZE, config.ICON_SIZE):
+        icon = icon.resize((config.ICON_SIZE, config.ICON_SIZE), Image.LANCZOS)
     return icon
 
 def load_font(name, size):
-    path = os.path.join(FONT_DIR, name)
+    path = os.path.join(config.FONT_DIR, name)
     try:
         return ImageFont.truetype(path, size)
     except OSError:
@@ -74,26 +74,9 @@ STATUS_COLORS_TEXT = {
     "cancelled": BG
 }
 
-FONT_DIR = config.FONT_DIR
-ICON_DIR = "icons"
-ICON_SIZE = config.ICON_SIZE
-
-DEPARTURE_AREA_HEIGHT = config.DEPARTURE_AREA_HEIGHT
-DEPARTURE_AREA_BORDER_RADIUS = config.DEPARTURE_AREA_BORDER_RADIUS
-TRANSIT_SECTION_HEIGHT = config.TRANSIT_SECTION_HEIGHT
-MESSAGE_AREA_HEIGHT = config.MESSAGE_AREA_HEIGHT
-MESSAGE_HEADLINES_GAP = config.MESSAGE_HEADLINES_GAP
-TRANSIT_SECTION_Y_START = config.TRANSIT_SECTION_Y_START
-DEPARTURE_DELAY_CORRECTION_Y = config.DEPARTURE_DELAY_CORRECTION_Y
-TRAIN_CUTOFF_TIME = config.TRAIN_CUTOFF_TIME
-WEATHER_ICON_CENTER_OFFSET = config.WEATHER_ICON_CENTER_OFFSET
-TRANSIT_COLUMNS = config.TRANSIT_COLUMNS
-TRANSIT_ROWS = config.TRANSIT_ROWS
-TRANSIT_ROW_MARGIN = config.TRANSIT_ROW_MARGIN
-WEATHER_CELL_WIDTH = config.WEATHER_CELL_WIDTH
-MESSAGE_SECTION_Y_START = TRANSIT_SECTION_Y_START + TRANSIT_SECTION_HEIGHT
-WEATHER_SECTION_Y_START = MESSAGE_SECTION_Y_START + MESSAGE_AREA_HEIGHT
-TRANSIT_CELL_WIDTH = int((config.MONITOR_RESOLUTION_WIDTH - config.MONITOR_PADDING_X * 4) / TRANSIT_COLUMNS - 2 * config.MONITOR_PADDING_X)
+MESSAGE_SECTION_Y_START = config.TRANSIT_SECTION_Y_START + config.TRANSIT_SECTION_HEIGHT
+WEATHER_SECTION_Y_START = MESSAGE_SECTION_Y_START + config.MESSAGE_AREA_HEIGHT
+TRANSIT_CELL_WIDTH = int((config.MONITOR_RESOLUTION_WIDTH - config.MONITOR_PADDING_X * 4) / config.TRANSIT_COLUMNS - 2 * config.MONITOR_PADDING_X)
 MAX_WIDTH = int(config.MONITOR_RESOLUTION_WIDTH - 2 * config.MONITOR_PADDING_X)
 
 LOW_BRIGHTNESS_START_TIME = datetime.strptime(config.NIGHTTIME_BRIGHTNESS_REDUCTION_START, "%H:%M").time()
@@ -110,12 +93,12 @@ font_normal = load_font(config.FONT_FILENAME_NORMAL, 15)
 font_footer = load_font(config.FONT_FILENAME_NORMAL, 10)
 
 def layout_box(index):
-    column = index // TRANSIT_ROWS
-    row = index % TRANSIT_ROWS
-    width = (config.MONITOR_RESOLUTION_WIDTH - config.MONITOR_PADDING_X * 4) / TRANSIT_COLUMNS - 2 * config.MONITOR_PADDING_X
-    height = DEPARTURE_AREA_HEIGHT
-    x = column * (config.MONITOR_RESOLUTION_WIDTH + config.MONITOR_PADDING_X * 2) / TRANSIT_COLUMNS + config.MONITOR_PADDING_X
-    y = TRANSIT_SECTION_Y_START + row * (height + TRANSIT_ROW_MARGIN)
+    column = index // config.TRANSIT_ROWS
+    row = index % config.TRANSIT_ROWS
+    width = (config.MONITOR_RESOLUTION_WIDTH - config.MONITOR_PADDING_X * 4) / config.TRANSIT_COLUMNS - 2 * config.MONITOR_PADDING_X
+    height = config.DEPARTURE_AREA_HEIGHT
+    x = column * (config.MONITOR_RESOLUTION_WIDTH + config.MONITOR_PADDING_X * 2) / config.TRANSIT_COLUMNS + config.MONITOR_PADDING_X
+    y = config.TRANSIT_SECTION_Y_START + row * (height + config.TRANSIT_ROW_MARGIN)
     return Rectangle(x=x, y=y, width=width, height=height)
 
 def draw_strikethrough_text(draw, xy, text, font, fill, anchor="mm"):
@@ -173,7 +156,7 @@ def build_transit_slots(south, north):
                 scheduled_time=dep.get("new_arrival_time", "?"),
                 end_station=(dep.get("end_station") or {}).get("short_name", ""),
                 short_train=dep.get("short_train", False),
-                delay_correction_y=DEPARTURE_DELAY_CORRECTION_Y if status == "delayed" else 0
+                delay_correction_y=config.DEPARTURE_DELAY_CORRECTION_Y if status == "delayed" else 0
             )
         )
     return slots
@@ -193,7 +176,7 @@ def filter_relevant_trains(trains):
         now = datetime.now(arrival_time.tzinfo)
         time_delta = arrival_time - now
 
-        if not enough_trains_collected and time_delta.total_seconds() > TRAIN_CUTOFF_TIME:
+        if not enough_trains_collected and time_delta.total_seconds() > config.TRAIN_CUTOFF_TIME:
             if train["northbound"]:
                 if relevant_train_count["north"] < config.RELEVANT_TRAIN_COUNT_NORTH and (train.get("end_station") or {}).get("code") == "U":
                     relevant_train_count["north"] += 1
@@ -207,7 +190,7 @@ def filter_relevant_trains(trains):
 
 def draw_transit_section(draw, departures, fetch_time):
     if departures is None:
-        draw.text((config.MONITOR_RESOLUTION_WIDTH / 2, TRANSIT_SECTION_Y_START + 3 * config.MONITOR_PADDING_Y), "Transit unavailable", font=font_time_left, fill=MUTED)
+        draw.text((config.MONITOR_RESOLUTION_WIDTH / 2, config.TRANSIT_SECTION_Y_START + 3 * config.MONITOR_PADDING_Y), "Transit unavailable", font=font_time_left, fill=MUTED)
         return
 
     slots = build_transit_slots(
@@ -218,7 +201,7 @@ def draw_transit_section(draw, departures, fetch_time):
     for slot in slots:
         draw.rounded_rectangle(
             slot.box.bounds,
-            radius=DEPARTURE_AREA_BORDER_RADIUS,
+            radius=config.DEPARTURE_AREA_BORDER_RADIUS,
             fill=slot.background_color
         )
 
@@ -246,7 +229,7 @@ def draw_transit_section(draw, departures, fetch_time):
 def draw_messages(draw, headlines, header_text):
     if headlines:
         draw.text((config.MONITOR_PADDING_X, MESSAGE_SECTION_Y_START), header_text, font=font_subheader, fill=FG)
-        y = MESSAGE_SECTION_Y_START + font_subheader.size + MESSAGE_HEADLINES_GAP
+        y = MESSAGE_SECTION_Y_START + font_subheader.size + config.MESSAGE_HEADLINES_GAP
         for headline in headlines:
             lines = wordwrap_text(draw, headline, font_normal)
             block_height = len(lines) * font_normal.size + font_subheader.size
@@ -255,7 +238,7 @@ def draw_messages(draw, headlines, header_text):
             for line in lines:
                 draw.text((config.MONITOR_PADDING_X, y), line, font=font_normal, fill=FG)
                 y += font_normal.size
-            y += MESSAGE_HEADLINES_GAP
+            y += config.MESSAGE_HEADLINES_GAP
 
 def wordwrap_text(draw, text, font=font_normal):
     if text:
@@ -290,21 +273,21 @@ def draw_weather(draw, img, weather_data):
         # Draw location headers
         draw_rotated_text(img, location_label, font_extrasmall, FG, config.MONITOR_PADDING_X, WEATHER_SECTION_Y_START + start_y, 90)
         for i, (time_label, key) in enumerate(offsets):
-            draw_weather_entry(draw, img, location_data[key], int(i * WEATHER_CELL_WIDTH + config.MONITOR_PADDING_X), start_y)
+            draw_weather_entry(draw, img, location_data[key], int(i * config.WEATHER_CELL_WIDTH + config.MONITOR_PADDING_X), start_y)
             # Draw time headers only once
             if n == 0:
-                draw.text((int(i * WEATHER_CELL_WIDTH  + TRANSIT_CELL_WIDTH / 2 + config.MONITOR_PADDING_X), WEATHER_SECTION_Y_START - 20), time_label ,font=font_extrasmall, fill=FG, anchor="mm")
+                draw.text((int(i * config.WEATHER_CELL_WIDTH  + TRANSIT_CELL_WIDTH / 2 + config.MONITOR_PADDING_X), WEATHER_SECTION_Y_START - 20), time_label ,font=font_extrasmall, fill=FG, anchor="mm")
 
 def draw_weather_entry(draw, img, entry, x, y_offset):
     day_or_night_icon = "day_icon" if datetime.now().hour < config.DAY_NIGHT_BREAKPOINT_END and datetime.now().hour > config.DAY_NIGHT_BREAKPOINT_START else "night_icon" 
     icon_file = entry["weather"][day_or_night_icon]
     icon = load_icon(os.path.splitext(icon_file)[0])
-    img.paste(icon, (x + WEATHER_ICON_CENTER_OFFSET, WEATHER_SECTION_Y_START + y_offset), mask=icon)
+    img.paste(icon, (x + config.WEATHER_ICON_CENTER_OFFSET, WEATHER_SECTION_Y_START + y_offset), mask=icon)
 
-    text_x = x + WEATHER_CELL_WIDTH / 2
-    draw.text((text_x, y_offset + WEATHER_SECTION_Y_START + ICON_SIZE + 5), f"{entry['temperature']} °C", font=font_normal, fill=FG, anchor="mt")
-    draw.text((text_x, y_offset + WEATHER_SECTION_Y_START + ICON_SIZE + 25), entry['weather']['name'], font=font_normal, fill=FG, anchor="mt")
-    draw.text((text_x, y_offset + WEATHER_SECTION_Y_START + ICON_SIZE + 45), f"{entry["wind_speed"]} m/s", font=font_normal, fill=FG, anchor="mt")
+    text_x = x + config.WEATHER_CELL_WIDTH / 2
+    draw.text((text_x, y_offset + WEATHER_SECTION_Y_START + config.ICON_SIZE + 5), f"{entry['temperature']} °C", font=font_normal, fill=FG, anchor="mt")
+    draw.text((text_x, y_offset + WEATHER_SECTION_Y_START + config.ICON_SIZE + 25), entry['weather']['name'], font=font_normal, fill=FG, anchor="mt")
+    draw.text((text_x, y_offset + WEATHER_SECTION_Y_START + config.ICON_SIZE + 45), f"{entry["wind_speed"]} m/s", font=font_normal, fill=FG, anchor="mt")
 
 def draw_time(draw):
     now = datetime.now()
